@@ -3,7 +3,7 @@ use std::ffi::OsString;
 use clap::Parser;
 
 #[derive(Parser)]
-#[command(version, about = "Serve the cheetah network speed test")]
+#[command(version, about = "Cheetah is a speed test service for self-hosting.")]
 pub struct Config {
     /// Port to listen on. Use 0 to select a free port.
     #[arg(long, env = "CHEETAH_PORT", default_value_t = 8080)]

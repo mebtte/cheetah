@@ -38,7 +38,7 @@ docker run -d --name cheetah --restart unless-stopped -p 8080:8080 mebtte/cheeta
 Run `cheetah -h` to list the available options.
 
 ```text
-Serve the cheetah network speed test
+Cheetah is a speed test service for self-hosting.
 
 Usage: cheetah [OPTIONS]
 
