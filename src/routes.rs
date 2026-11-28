@@ -9,7 +9,6 @@ use axum::{
     response::{IntoResponse, Redirect, Response},
     routing::{get, post},
 };
-use ipnet::IpNet;
 use serde::Deserialize;
 
 use crate::{
@@ -19,13 +18,12 @@ use crate::{
     geo::{ClientInfo, GeoLookup},
     limits::TransferLimits,
     listener::PeerAddress,
-    proxy, transfer,
+    transfer,
 };
 
 struct AppState {
     random_block: Bytes,
     geo: GeoLookup,
-    trusted_proxies: Vec<IpNet>,
     transfers: TransferLimits,
 }
 
@@ -43,7 +41,6 @@ pub fn build(config: &Config) -> Result<Router, Box<dyn Error>> {
         random_block: transfer::random_block()
             .map_err(|error| format!("unable to generate download data: {error}"))?,
         geo: GeoLookup::new(config.ipinfo_api_key.as_deref())?,
-        trusted_proxies: config.trusted_proxy.clone(),
         transfers: TransferLimits::new(64, 16),
     });
 
@@ -94,36 +91,31 @@ pub fn build(config: &Config) -> Result<Router, Box<dyn Error>> {
 
 async fn download(
     State(state): State<Arc<AppState>>,
-    ConnectInfo(PeerAddress(peer)): ConnectInfo<PeerAddress>,
-    headers: HeaderMap,
+    ConnectInfo(peer): ConnectInfo<PeerAddress>,
     Query(query): Query<DownloadQuery>,
 ) -> Response {
-    let ip = proxy::client_ip(peer.ip(), &headers, &state.trusted_proxies);
     transfer::download(
         state.random_block.clone(),
         query.bytes.unwrap_or(transfer::DEFAULT_DOWNLOAD_BYTES),
         &state.transfers,
-        ip,
+        peer.ip(),
     )
 }
 
 async fn upload(
     State(state): State<Arc<AppState>>,
-    ConnectInfo(PeerAddress(peer)): ConnectInfo<PeerAddress>,
+    ConnectInfo(peer): ConnectInfo<PeerAddress>,
     headers: HeaderMap,
     body: Body,
 ) -> StatusCode {
-    let ip = proxy::client_ip(peer.ip(), &headers, &state.trusted_proxies);
-    transfer::upload(headers, body, &state.transfers, ip).await
+    transfer::upload(headers, body, &state.transfers, peer.ip()).await
 }
 
 async fn client(
     State(state): State<Arc<AppState>>,
-    ConnectInfo(PeerAddress(peer)): ConnectInfo<PeerAddress>,
-    headers: HeaderMap,
+    ConnectInfo(peer): ConnectInfo<PeerAddress>,
 ) -> Json<ClientInfo> {
-    let ip = proxy::client_ip(peer.ip(), &headers, &state.trusted_proxies);
-    Json(state.geo.lookup(ip).await)
+    Json(state.geo.lookup(peer.ip()).await)
 }
 
 async fn no_cache(request: Request, next: Next) -> Response {

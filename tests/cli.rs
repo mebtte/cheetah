@@ -22,6 +22,31 @@ fn version_uses_the_cheetah_name() {
 }
 
 #[test]
+fn cli_rejects_removed_options() {
+    let output = run(&["-h"], None);
+    assert!(output.status.success());
+    let help = String::from_utf8(output.stdout).unwrap();
+
+    for (flag, value, env_var) in [
+        ("--host", "127.0.0.1", "CHEETAH_HOST"),
+        ("--log-level", "debug", "CHEETAH_LOG_LEVEL"),
+        ("--trusted-proxy", "127.0.0.1", "CHEETAH_TRUSTED_PROXY"),
+    ] {
+        assert!(!help.contains(flag), "help lists {flag}");
+        assert!(!help.contains(env_var), "help lists {env_var}");
+
+        // Keep the command from starting a server if the option is reintroduced.
+        let output = run(&[flag, value, "--version"], None);
+        assert!(!output.status.success(), "CLI accepts {flag}");
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(
+            error.contains(&format!("unexpected argument '{flag}' found")),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn basic_auth_help_hides_environment_credentials() {
     let output = run(&["--help"], Some(SENTINEL));
     assert!(output.status.success());

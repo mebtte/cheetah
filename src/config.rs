@@ -1,16 +1,10 @@
-use std::{ffi::OsString, net::IpAddr};
+use std::ffi::OsString;
 
 use clap::Parser;
-use ipnet::IpNet;
-use tracing_subscriber::filter::LevelFilter;
 
 #[derive(Parser)]
 #[command(version, about = "Serve the cheetah network speed test")]
 pub struct Config {
-    /// Address to listen on.
-    #[arg(long, env = "CHEETAH_HOST", default_value = "127.0.0.1")]
-    pub host: IpAddr,
-
     /// Port to listen on. Use 0 to select a free port.
     #[arg(long, env = "CHEETAH_PORT", default_value_t = 8080)]
     pub port: u16,
@@ -22,14 +16,6 @@ pub struct Config {
     /// Custom browser tab title, displayed as "TITLE - cheetah".
     #[arg(long, env = "CHEETAH_TITLE")]
     pub title: Option<String>,
-
-    /// Trusted proxy IP or CIDR for X-Forwarded-For. Repeat or separate entries with commas.
-    #[arg(long, env = "CHEETAH_TRUSTED_PROXY", value_delimiter = ',', value_parser = trusted_proxy)]
-    pub trusted_proxy: Vec<IpNet>,
-
-    /// Log level (off, error, warn, info, debug or trace).
-    #[arg(long, env = "CHEETAH_LOG_LEVEL", default_value = "info")]
-    pub log_level: LevelFilter,
 
     /// Token for online IPinfo Lite lookup.
     #[arg(long, env = "CHEETAH_IPINFO_API_KEY", hide_env_values = true)]
@@ -69,30 +55,6 @@ impl Config {
     }
 }
 
-fn trusted_proxy(value: &str) -> Result<IpNet, &'static str> {
-    let mut network = value
-        .parse::<IpAddr>()
-        .map(IpNet::from)
-        .or_else(|_| value.parse::<IpNet>())
-        .map_err(|_| "expected an IP address or CIDR")?;
-
-    // Match mapped addresses as IPv4, just like incoming peers and forwarded hops.
-    if let IpNet::V6(ipv6) = network
-        && let Some(ipv4) = ipv6.addr().to_ipv4_mapped()
-    {
-        let prefix = ipv6
-            .prefix_len()
-            .checked_sub(96)
-            .ok_or("IPv4-mapped IPv6 CIDR must use a prefix of at least /96")?;
-        network = IpNet::new(ipv4.into(), prefix).expect("valid mapped IPv4 prefix");
-    }
-
-    if network.prefix_len() == 0 {
-        return Err("trusted proxy CIDR must have a nonzero prefix length");
-    }
-    Ok(network.trunc())
-}
-
 fn base_path(value: &str) -> Result<String, &'static str> {
     if value == "/" {
         return Ok(value.into());
@@ -121,40 +83,6 @@ fn valid_credential(value: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn trusted_proxy_accepts_addresses_and_scoped_networks() {
-        let config = Config::try_parse_from([
-            "cheetah",
-            "--trusted-proxy",
-            "::ffff:127.0.0.1,2001:db8:1::/64",
-            "--trusted-proxy",
-            "::ffff:172.30.42.7/120",
-        ])
-        .unwrap();
-        let networks: Vec<_> = config
-            .trusted_proxy
-            .iter()
-            .map(ToString::to_string)
-            .collect();
-        assert_eq!(
-            networks,
-            ["127.0.0.1/32", "2001:db8:1::/64", "172.30.42.0/24"]
-        );
-    }
-
-    #[test]
-    fn trusted_proxy_rejects_unscoped_and_invalid_networks() {
-        for invalid in [
-            "*",
-            "0.0.0.0/0",
-            "::/0",
-            "::ffff:0:0/96",
-            "::ffff:192.0.2.1/95",
-        ] {
-            assert!(Config::try_parse_from(["cheetah", "--trusted-proxy", invalid]).is_err());
-        }
-    }
 
     #[test]
     fn normalizes_and_validates_base_path() {

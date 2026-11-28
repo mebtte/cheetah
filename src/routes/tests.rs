@@ -137,10 +137,16 @@ async fn unfinished_downloads_keep_slots_until_the_body_is_dropped() {
         assert_eq!(response.status(), StatusCode::OK);
         outstanding.push(response);
     }
-    let limited_download = send(&app, Method::GET, path, Body::empty(), None).await;
-    assert_eq!(limited_download.status(), StatusCode::TOO_MANY_REQUESTS);
-    let limited_upload = send(&app, Method::POST, "/api/v1/upload", Body::empty(), None).await;
-    assert_eq!(limited_upload.status(), StatusCode::TOO_MANY_REQUESTS);
+    for (method, path) in [(Method::GET, path), (Method::POST, "/api/v1/upload")] {
+        let request = Request::builder()
+            .method(method)
+            .uri(path)
+            .header("X-Forwarded-For", "192.0.2.3")
+            .body(Body::empty())
+            .unwrap();
+        let response = app.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+    }
 
     drop(outstanding.pop());
     let response = send(&app, Method::GET, path, Body::empty(), None).await;
@@ -186,61 +192,18 @@ async fn client_serializes_peer_ip_without_guessing_local_geo() {
 }
 
 #[tokio::test]
-async fn client_only_reads_forwarded_for_from_a_trusted_peer() {
+async fn client_uses_peer_ip_with_forwarding_headers() {
+    let app = router(&["cheetah"]);
     for (address, expected_ip) in [
-        ("127.0.0.2:1234", "127.0.0.2"),
-        ("127.0.0.1:1234", "192.0.2.3"),
+        ("127.0.0.1:1234", "127.0.0.1"),
+        ("[::ffff:172.20.3.7]:1234", "172.20.3.7"),
+        ("[fd00:1234::9]:1234", "fd00:1234::9"),
     ] {
-        let app =
-            router(&["cheetah", "--trusted-proxy", "127.0.0.1,10.0.0.2"]).layer(peer(address));
         let request = Request::builder()
             .uri("/api/v1/client")
             .header("X-Forwarded-For", "203.0.113.1, 192.0.2.3")
             .header("X-Forwarded-For", "10.0.0.2")
-            .body(Body::empty())
-            .unwrap();
-        let response = app.oneshot(request).await.unwrap();
-        let json = to_bytes(response.into_body(), 1024).await.unwrap();
-        assert_eq!(
-            serde_json::from_slice::<serde_json::Value>(&json).unwrap(),
-            serde_json::json!({"ip": expected_ip})
-        );
-    }
-}
-
-#[tokio::test]
-async fn client_resolves_forwarded_chains_across_trusted_ipv4_and_ipv6_subnets() {
-    let app = router(&["cheetah", "--trusted-proxy", "172.20.0.0/16,fd00:1234::/64"]);
-    for (address, forwarded, nearest_proxy, expected_ip) in [
-        (
-            "[::ffff:172.20.3.7]:1234",
-            "203.0.113.1, 192.0.2.3",
-            "fd00:1234::8",
-            "192.0.2.3",
-        ),
-        (
-            "172.21.3.7:1234",
-            "203.0.113.1, 192.0.2.3",
-            "fd00:1234::8",
-            "172.21.3.7",
-        ),
-        (
-            "[fd00:1234::9]:1234",
-            "2001:db8::1, 2001:db8::2",
-            "172.20.250.8",
-            "2001:db8::2",
-        ),
-        (
-            "[fd00:1235::9]:1234",
-            "2001:db8::1, 2001:db8::2",
-            "172.20.250.8",
-            "fd00:1235::9",
-        ),
-    ] {
-        let request = Request::builder()
-            .uri("/api/v1/client")
-            .header("X-Forwarded-For", forwarded)
-            .header("X-Forwarded-For", nearest_proxy)
+            .header("Forwarded", "for=192.0.2.3")
             .body(Body::empty())
             .unwrap();
         let response = app

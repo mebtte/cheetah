@@ -1,7 +1,7 @@
 use std::{
     future::Future,
     io,
-    net::SocketAddr,
+    net::{IpAddr, SocketAddr},
     pin::Pin,
     sync::Arc,
     task::{Context, Poll},
@@ -60,6 +60,13 @@ impl Listener for BoundedListener {
 
 #[derive(Clone, Copy)]
 pub struct PeerAddress(pub SocketAddr);
+
+impl PeerAddress {
+    /// Canonical IP of the TCP peer, used for geolocation and transfer limits.
+    pub fn ip(self) -> IpAddr {
+        self.0.ip().to_canonical()
+    }
+}
 
 impl Connected<IncomingStream<'_, BoundedListener>> for PeerAddress {
     fn connect_info(stream: IncomingStream<'_, BoundedListener>) -> Self {
