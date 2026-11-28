@@ -34,6 +34,23 @@ docker run -p 8080:8080 mebtte/cheetah:latest
 
 Open `http://localhost:8080/`, or use your server's address in place of `localhost`.
 
+## Local development
+
+Install Rust and Watchexec. From the repository root, start the backend with automatic rebuilds and restarts when you edit Rust source files or Cargo build inputs.
+
+```sh
+./scripts/dev-backend.sh
+```
+
+In the second terminal, select Node.js and start Vite for frontend hot updates. Run `npm --prefix web ci` to install dependencies before starting Vite for the first time.
+
+```sh
+nvm use
+npm --prefix web run dev
+```
+
+Open `http://localhost:5173/`. Vite forwards API requests to the backend at `127.0.0.1:8080`.
+
 ## License
 
 cheetah is licensed under the GNU General Public License version 3 only (GPL-3.0-only). [License text](LICENSE)
