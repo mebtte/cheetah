@@ -1,0 +1,29 @@
+name: Docker Beta
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-beta
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: ${{ !github.event.deleted }}
+    uses: ./.github/workflows/build-binaries.yml
+    with:
+      linux-only: true
+    secrets:
+      IPINFO_DOWNLOAD_TOKEN: ${{ secrets.IPINFO_DOWNLOAD_TOKEN }}
+
+  docker-hub:
+    needs: build
+    uses: ./.github/workflows/publish-docker.yml
+    with:
+      tag: beta
+    secrets:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
