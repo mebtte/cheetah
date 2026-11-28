@@ -1,10 +1,10 @@
 FROM scratch
 
 ARG TARGETARCH
-COPY --chmod=0555 image-bin/rate-linux-${TARGETARCH} /rate
+COPY --chmod=0555 image-bin/cheetah-linux-${TARGETARCH} /cheetah
 COPY LICENSE THIRD_PARTY_NOTICES.md /licenses/
 
-ENV RATE_HOST=0.0.0.0
+ENV CHEETAH_HOST=0.0.0.0
 EXPOSE 8080
 USER 65532:65532
-ENTRYPOINT ["/rate"]
+ENTRYPOINT ["/cheetah"]

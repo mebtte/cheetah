@@ -17,8 +17,8 @@ test('production CSS contains usable light and dark theme colors', async () => {
     .join('\n')
   assert.ok(css, 'The production build must emit a stylesheet')
 
-  const light = /\.rate\s*\{([^{}]+)\}/.exec(css)?.[1]
-  const dark = /@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)\s*\{\s*\.rate\s*\{([^{}]+)\}/.exec(css)?.[1]
+  const light = /\.cheetah\s*\{([^{}]+)\}/.exec(css)?.[1]
+  const dark = /@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)\s*\{\s*\.cheetah\s*\{([^{}]+)\}/.exec(css)?.[1]
   assert.ok(light && dark, 'The optimized stylesheet must include both palettes')
 
   function hexColor(rule: string, token: string) {
@@ -29,7 +29,7 @@ test('production CSS contains usable light and dark theme colors', async () => {
     return value
   }
 
-  for (const token of ['--rate-page', '--rate-signal']) {
+  for (const token of ['--cheetah-page', '--cheetah-signal']) {
     assert.notEqual(hexColor(light, token), hexColor(dark, token))
   }
 })

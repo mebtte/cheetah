@@ -58,7 +58,7 @@ pub async fn require(State(auth): State<BasicAuth>, request: Request, next: Next
         [
             (
                 header::WWW_AUTHENTICATE,
-                r#"Basic realm="rate", charset="UTF-8""#,
+                r#"Basic realm="cheetah", charset="UTF-8""#,
             ),
             (header::CACHE_CONTROL, "no-store"),
         ],

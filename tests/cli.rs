@@ -1,14 +1,24 @@
 use std::process::{Command, Output};
 
-const SENTINEL: &str = "rate-test-private-value";
+const SENTINEL: &str = "cheetah-test-private-value";
 
 fn run(arguments: &[&str], basic_auth: Option<&str>) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_rate"));
-    command.args(arguments).env_remove("RATE_BASIC_AUTH");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_cheetah"));
+    command.args(arguments).env_remove("CHEETAH_BASIC_AUTH");
     if let Some(value) = basic_auth {
-        command.env("RATE_BASIC_AUTH", value);
+        command.env("CHEETAH_BASIC_AUTH", value);
     }
     command.output().unwrap()
+}
+
+#[test]
+fn version_uses_the_cheetah_name() {
+    let output = run(&["--version"], None);
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap().trim(),
+        concat!("cheetah ", env!("CARGO_PKG_VERSION"))
+    );
 }
 
 #[test]
@@ -17,7 +27,7 @@ fn basic_auth_help_hides_environment_credentials() {
     assert!(output.status.success());
     let help = String::from_utf8(output.stdout).unwrap();
     assert!(help.contains("--basic-auth <USER:PASSWORD>"));
-    assert!(help.contains("RATE_BASIC_AUTH"));
+    assert!(help.contains("CHEETAH_BASIC_AUTH"));
     assert!(!help.contains(SENTINEL));
 }
 

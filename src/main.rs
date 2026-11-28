@@ -30,7 +30,7 @@ async fn main() -> ExitCode {
     match serve(config).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("rate: {error}");
+            eprintln!("cheetah: {error}");
             ExitCode::FAILURE
         }
     }

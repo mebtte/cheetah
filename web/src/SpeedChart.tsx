@@ -33,26 +33,26 @@ export function SpeedChart({ copy, trace }: ChartProps) {
   const paths = tracePath(trace?.points ?? [], max, duration)
 
   return (
-    <section className="rate-chart" aria-label={title}>
-      <div className="rate-chart-header">
+    <section className="cheetah-chart" aria-label={title}>
+      <div className="cheetah-chart-header">
         <h2>{title}</h2>
-        <span className="rate-axis-unit">Mbps</span>
+        <span className="cheetah-axis-unit">Mbps</span>
       </div>
-      <div className="rate-plot" aria-hidden="true">
-        <div className="rate-y">
+      <div className="cheetah-plot" aria-hidden="true">
+        <div className="cheetah-y">
           <span>{trace ? max : undefined}</span>
           <span>{trace ? max / 2 : undefined}</span>
           <span>0</span>
         </div>
-        <div className="rate-trace">
+        <div className="cheetah-trace">
           <svg viewBox={`0 0 ${plotWidth} ${plotHeight}`} preserveAspectRatio="none">
-            <path className="rate-gridlines" d={`M0 0H${plotWidth} M0 ${plotHeight / 2}H${plotWidth}`} fill="none" />
-            <path className="rate-gridlines rate-grid-baseline" d={`M0 ${plotHeight}H${plotWidth}`} fill="none" />
-            {paths.fill && <path className="rate-fill" d={paths.fill} />}
-            {paths.line && <path className="rate-line" d={paths.line} fill="none" />}
+            <path className="cheetah-gridlines" d={`M0 0H${plotWidth} M0 ${plotHeight / 2}H${plotWidth}`} fill="none" />
+            <path className="cheetah-gridlines cheetah-grid-baseline" d={`M0 ${plotHeight}H${plotWidth}`} fill="none" />
+            {paths.fill && <path className="cheetah-fill" d={paths.fill} />}
+            {paths.line && <path className="cheetah-line" d={paths.line} fill="none" />}
           </svg>
         </div>
-        <div className="rate-x"><span>0 s</span><span>{trace ? `${duration.toFixed(1)} s` : copy.time}</span></div>
+        <div className="cheetah-x"><span>0 s</span><span>{trace ? `${duration.toFixed(1)} s` : copy.time}</span></div>
       </div>
     </section>
   )

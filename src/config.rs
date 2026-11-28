@@ -5,40 +5,40 @@ use ipnet::IpNet;
 use tracing_subscriber::filter::LevelFilter;
 
 #[derive(Parser)]
-#[command(version, about = "Serve the rate network speed test")]
+#[command(version, about = "Serve the cheetah network speed test")]
 pub struct Config {
     /// Address to listen on.
-    #[arg(long, env = "RATE_HOST", default_value = "127.0.0.1")]
+    #[arg(long, env = "CHEETAH_HOST", default_value = "127.0.0.1")]
     pub host: IpAddr,
 
     /// Port to listen on. Use 0 to select a free port.
-    #[arg(long, env = "RATE_PORT", default_value_t = 8080)]
+    #[arg(long, env = "CHEETAH_PORT", default_value_t = 8080)]
     pub port: u16,
 
     /// URL path prefix for the page, assets and API.
-    #[arg(long, env = "RATE_BASE_PATH", default_value = "/", value_parser = base_path)]
+    #[arg(long, env = "CHEETAH_BASE_PATH", default_value = "/", value_parser = base_path)]
     pub base_path: String,
 
-    /// Custom browser tab title, displayed as "TITLE - rate".
-    #[arg(long, env = "RATE_TITLE")]
+    /// Custom browser tab title, displayed as "TITLE - cheetah".
+    #[arg(long, env = "CHEETAH_TITLE")]
     pub title: Option<String>,
 
     /// Trusted proxy IP or CIDR for X-Forwarded-For. Repeat or separate entries with commas.
-    #[arg(long, env = "RATE_TRUSTED_PROXY", value_delimiter = ',', value_parser = trusted_proxy)]
+    #[arg(long, env = "CHEETAH_TRUSTED_PROXY", value_delimiter = ',', value_parser = trusted_proxy)]
     pub trusted_proxy: Vec<IpNet>,
 
     /// Log level (off, error, warn, info, debug or trace).
-    #[arg(long, env = "RATE_LOG_LEVEL", default_value = "info")]
+    #[arg(long, env = "CHEETAH_LOG_LEVEL", default_value = "info")]
     pub log_level: LevelFilter,
 
     /// Token for online IPinfo Lite lookup.
-    #[arg(long, env = "RATE_IPINFO_API_KEY", hide_env_values = true)]
+    #[arg(long, env = "CHEETAH_IPINFO_API_KEY", hide_env_values = true)]
     pub ipinfo_api_key: Option<String>,
 
     /// HTTP Basic authentication credentials.
     #[arg(
         long,
-        env = "RATE_BASIC_AUTH",
+        env = "CHEETAH_BASIC_AUTH",
         hide_env_values = true,
         allow_hyphen_values = true,
         value_name = "USER:PASSWORD"
@@ -125,7 +125,7 @@ mod tests {
     #[test]
     fn trusted_proxy_accepts_addresses_and_scoped_networks() {
         let config = Config::try_parse_from([
-            "rate",
+            "cheetah",
             "--trusted-proxy",
             "::ffff:127.0.0.1,2001:db8:1::/64",
             "--trusted-proxy",
@@ -152,7 +152,7 @@ mod tests {
             "::ffff:0:0/96",
             "::ffff:192.0.2.1/95",
         ] {
-            assert!(Config::try_parse_from(["rate", "--trusted-proxy", invalid]).is_err());
+            assert!(Config::try_parse_from(["cheetah", "--trusted-proxy", invalid]).is_err());
         }
     }
 
@@ -181,7 +181,8 @@ mod tests {
 
     #[test]
     fn basic_auth_splits_on_the_first_colon() {
-        let config = Config::try_parse_from(["rate", "--basic-auth", "-alice:pass:word"]).unwrap();
+        let config =
+            Config::try_parse_from(["cheetah", "--basic-auth", "-alice:pass:word"]).unwrap();
         assert_eq!(config.basic_auth(), Ok(Some(("-alice", "pass:word"))));
     }
 
@@ -195,7 +196,7 @@ mod tests {
             "bad\nuser:password",
             "username:bad\tpassword",
         ] {
-            let config = Config::try_parse_from(["rate", "--basic-auth", invalid]).unwrap();
+            let config = Config::try_parse_from(["cheetah", "--basic-auth", invalid]).unwrap();
             assert!(config.basic_auth().is_err());
         }
     }

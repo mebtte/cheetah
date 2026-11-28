@@ -37,23 +37,23 @@ fn peer(address: &str) -> MockConnectInfo<PeerAddress> {
 }
 
 fn transfer_router() -> Router {
-    router(&["rate"]).layer(peer("127.0.0.1:1234"))
+    router(&["cheetah"]).layer(peer("127.0.0.1:1234"))
 }
 
-#[cfg(rate_has_web_assets)]
+#[cfg(cheetah_has_web_assets)]
 #[tokio::test]
 async fn browser_title_is_optional_and_escaped_on_both_page_routes() {
-    let default = router(&["rate"]);
+    let default = router(&["cheetah"]);
     let custom = router(&[
-        "rate",
+        "cheetah",
         "--base-path",
         "/speed",
         "--title",
         "测速 & </title><script>",
     ]);
-    let custom_title = "<title>测速 &amp; &lt;/title&gt;&lt;script&gt; - rate</title>";
+    let custom_title = "<title>测速 &amp; &lt;/title&gt;&lt;script&gt; - cheetah</title>";
     for (app, path, expected) in [
-        (&default, "/", "<title>rate</title>"),
+        (&default, "/", "<title>cheetah</title>"),
         (&custom, "/speed/", custom_title),
         (&custom, "/speed/index.html", custom_title),
     ] {
@@ -175,7 +175,7 @@ async fn api_blocks_cross_origin_browser_requests() {
 
 #[tokio::test]
 async fn client_serializes_peer_ip_without_guessing_local_geo() {
-    let app = router(&["rate"]).layer(peer("[::ffff:127.0.0.1]:1234"));
+    let app = router(&["cheetah"]).layer(peer("[::ffff:127.0.0.1]:1234"));
     let response = send(&app, Method::GET, "/api/v1/client", Body::empty(), None).await;
     assert_eq!(response.status(), StatusCode::OK);
     let json = to_bytes(response.into_body(), 1024).await.unwrap();
@@ -191,7 +191,8 @@ async fn client_only_reads_forwarded_for_from_a_trusted_peer() {
         ("127.0.0.2:1234", "127.0.0.2"),
         ("127.0.0.1:1234", "192.0.2.3"),
     ] {
-        let app = router(&["rate", "--trusted-proxy", "127.0.0.1,10.0.0.2"]).layer(peer(address));
+        let app =
+            router(&["cheetah", "--trusted-proxy", "127.0.0.1,10.0.0.2"]).layer(peer(address));
         let request = Request::builder()
             .uri("/api/v1/client")
             .header("X-Forwarded-For", "203.0.113.1, 192.0.2.3")
@@ -209,7 +210,7 @@ async fn client_only_reads_forwarded_for_from_a_trusted_peer() {
 
 #[tokio::test]
 async fn client_resolves_forwarded_chains_across_trusted_ipv4_and_ipv6_subnets() {
-    let app = router(&["rate", "--trusted-proxy", "172.20.0.0/16,fd00:1234::/64"]);
+    let app = router(&["cheetah", "--trusted-proxy", "172.20.0.0/16,fd00:1234::/64"]);
     for (address, forwarded, nearest_proxy, expected_ip) in [
         (
             "[::ffff:172.20.3.7]:1234",
@@ -255,10 +256,10 @@ async fn client_resolves_forwarded_chains_across_trusted_ipv4_and_ipv6_subnets()
     }
 }
 
-#[cfg(rate_has_geoip_db)]
+#[cfg(cheetah_has_geoip_db)]
 #[tokio::test]
 async fn embedded_database_returns_public_ip_details() {
-    let app = router(&["rate"]).layer(peer("8.8.8.8:1234"));
+    let app = router(&["cheetah"]).layer(peer("8.8.8.8:1234"));
     let response = send(&app, Method::GET, "/api/v1/client", Body::empty(), None).await;
     assert_eq!(response.status(), StatusCode::OK);
     let json = to_bytes(response.into_body(), 1024).await.unwrap();
@@ -275,7 +276,7 @@ async fn embedded_database_returns_public_ip_details() {
 
 #[tokio::test]
 async fn prefix_mount_preserves_query_in_redirect_and_hides_other_paths() {
-    let app = router(&["rate", "--base-path", "/tools/speedtest/"]);
+    let app = router(&["cheetah", "--base-path", "/tools/speedtest/"]);
     let redirect = send(
         &app,
         Method::GET,
@@ -291,7 +292,7 @@ async fn prefix_mount_preserves_query_in_redirect_and_hides_other_paths() {
     );
 
     let index = send(&app, Method::GET, "/tools/speedtest/", Body::empty(), None).await;
-    let expected = if cfg!(rate_has_web_assets) {
+    let expected = if cfg!(cheetah_has_web_assets) {
         StatusCode::OK
     } else {
         StatusCode::SERVICE_UNAVAILABLE
@@ -321,8 +322,14 @@ async fn prefix_mount_preserves_query_in_redirect_and_hides_other_paths() {
 
 #[tokio::test]
 async fn basic_auth_protects_page_assets_api_health_and_redirect() {
-    let credentials = r#"rate-user:sp ace: "中文"'$!"#;
-    let app = router(&["rate", "--base-path", "/speed", "--basic-auth", credentials]);
+    let credentials = r#"cheetah-user:sp ace: "中文"'$!"#;
+    let app = router(&[
+        "cheetah",
+        "--base-path",
+        "/speed",
+        "--basic-auth",
+        credentials,
+    ]);
     for (method, path) in [
         (Method::GET, "/speed"),
         (Method::GET, "/speed/"),
@@ -333,15 +340,13 @@ async fn basic_auth_protects_page_assets_api_health_and_redirect() {
     ] {
         let response = send(&app, method, path, Body::empty(), None).await;
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "{path}");
-        assert!(
-            response.headers()[header::WWW_AUTHENTICATE]
-                .to_str()
-                .unwrap()
-                .starts_with("Basic ")
+        assert_eq!(
+            response.headers()[header::WWW_AUTHENTICATE],
+            r#"Basic realm="cheetah", charset="UTF-8""#
         );
     }
 
-    let bad_auth = format!("Basic {}", STANDARD.encode("rate-user:wrong"));
+    let bad_auth = format!("Basic {}", STANDARD.encode("cheetah-user:wrong"));
     let response = send(
         &app,
         Method::GET,

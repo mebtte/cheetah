@@ -54,11 +54,11 @@ impl GeoRecord {
 
 impl GeoLookup {
     pub fn new(api_key: Option<&str>) -> Result<Self, Box<dyn Error>> {
-        #[cfg(rate_has_geoip_db)]
+        #[cfg(cheetah_has_geoip_db)]
         let database = Some(Reader::from_source(
-            &include_bytes!(env!("RATE_EMBEDDED_GEOIP_DB"))[..],
+            &include_bytes!(env!("CHEETAH_EMBEDDED_GEOIP_DB"))[..],
         )?);
-        #[cfg(not(rate_has_geoip_db))]
+        #[cfg(not(cheetah_has_geoip_db))]
         let database = None;
 
         let online = if let Some(api_key) = api_key {

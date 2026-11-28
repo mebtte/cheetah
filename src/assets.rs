@@ -1,4 +1,4 @@
-#[cfg(rate_has_web_assets)]
+#[cfg(cheetah_has_web_assets)]
 use axum::http::header;
 use axum::{
     Router,
@@ -9,10 +9,10 @@ use axum::{
     routing::get,
 };
 
-#[cfg(rate_has_web_assets)]
-static ASSETS: include_dir::Dir<'_> = include_dir::include_dir!("$RATE_WEB_DIST");
+#[cfg(cheetah_has_web_assets)]
+static ASSETS: include_dir::Dir<'_> = include_dir::include_dir!("$CHEETAH_WEB_DIST");
 
-#[cfg(rate_has_web_assets)]
+#[cfg(cheetah_has_web_assets)]
 const CONTENT_SECURITY_POLICY: &str = concat!(
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; ",
     "connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; ",
@@ -27,12 +27,12 @@ pub fn router(title: Option<&str>) -> Router {
 }
 
 async fn index(State(custom_index): State<Option<Bytes>>) -> Response {
-    if cfg!(rate_has_web_assets) {
+    if cfg!(cheetah_has_web_assets) {
         serve("index.html", custom_index)
     } else {
         (
             StatusCode::SERVICE_UNAVAILABLE,
-            "Build web/dist and rebuild rate to serve the web interface.",
+            "Build web/dist and rebuild cheetah to serve the web interface.",
         )
             .into_response()
     }
@@ -42,7 +42,7 @@ async fn file(State(custom_index): State<Option<Bytes>>, Path(path): Path<String
     serve(&path, custom_index)
 }
 
-#[cfg(rate_has_web_assets)]
+#[cfg(cheetah_has_web_assets)]
 fn customize_index(title: Option<&str>) -> Option<Bytes> {
     let title = title.filter(|title| !title.trim().is_empty())?;
     let html = ASSETS.get_file("index.html")?.contents_utf8()?;
@@ -52,18 +52,18 @@ fn customize_index(title: Option<&str>) -> Option<Bytes> {
         .replace('<', "&lt;")
         .replace('>', "&gt;");
     Some(Bytes::from(html.replacen(
-        "<title>rate</title>",
-        &format!("<title>{title} - rate</title>"),
+        "<title>cheetah</title>",
+        &format!("<title>{title} - cheetah</title>"),
         1,
     )))
 }
 
-#[cfg(not(rate_has_web_assets))]
+#[cfg(not(cheetah_has_web_assets))]
 fn customize_index(_: Option<&str>) -> Option<Bytes> {
     None
 }
 
-#[cfg(rate_has_web_assets)]
+#[cfg(cheetah_has_web_assets)]
 fn serve(path: &str, custom_index: Option<Bytes>) -> Response {
     if path
         .split('/')
@@ -101,12 +101,12 @@ fn serve(path: &str, custom_index: Option<Bytes>) -> Response {
         .into_response()
 }
 
-#[cfg(not(rate_has_web_assets))]
+#[cfg(not(cheetah_has_web_assets))]
 fn serve(_: &str, _: Option<Bytes>) -> Response {
     StatusCode::NOT_FOUND.into_response()
 }
 
-#[cfg(all(test, rate_has_web_assets))]
+#[cfg(all(test, cheetah_has_web_assets))]
 mod tests {
     use super::*;
 

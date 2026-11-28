@@ -19,7 +19,7 @@ export function TestMetrics({ copy, phase, running, progress, results, trace }: 
   const liveTrace = running && trace?.phase === phase ? trace : undefined
 
   return (
-    <dl className="rate-results" aria-label={copy.results}>
+    <dl className="cheetah-results" aria-label={copy.results}>
       {metrics.map((metric) => {
         // Jitter and latency come from the same samples.
         const metricPhase = metric === 'jitter' ? 'latency' : metric
@@ -34,8 +34,8 @@ export function TestMetrics({ copy, phase, running, progress, results, trace }: 
             <dt><Icon name={metric === 'jitter' ? 'activity' : metric} />{copy[metric]}</dt>
             <dd>
               <strong>{reading?.toFixed(1) ?? '—'}</strong><span>{unit}</span>
-              <span className="rate-metric-progress" aria-hidden="true"
-                style={{ '--rate-progress': `${completion * 100}%` } as CSSProperties} />
+              <span className="cheetah-metric-progress" aria-hidden="true"
+                style={{ '--cheetah-progress': `${completion * 100}%` } as CSSProperties} />
             </dd>
           </div>
         )

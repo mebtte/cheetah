@@ -14,12 +14,12 @@ function ClientDetails({ client, copy, language }: { client?: ClientInfo; copy: 
     : undefined
   const location = [country, client?.networkName ?? client?.asn].filter(Boolean).join(' · ')
   return (
-    <dl className="rate-details">
+    <dl className="cheetah-details">
       <div><dt>{copy.clientIp}</dt><dd>{client?.ip ?? '—'}</dd></div>
       {location && (
         <div>
           <dt>{copy.ipLocation}</dt>
-          <dd>{location} <a className="rate-attribution" href="https://ipinfo.io">IPinfo</a></dd>
+          <dd>{location} <a className="cheetah-attribution" href="https://ipinfo.io">IPinfo</a></dd>
         </div>
       )}
     </dl>
@@ -50,18 +50,18 @@ export function App() {
   }, [endpoints])
 
   return (
-    <main className="rate" data-state={run.status}>
-      <div className="rate-body">
-        <section className="rate-main" aria-label={copy.title}>
-          <div className="rate-intro">
-            <div className="rate-controls">
-              <a className="rate-brand" href="https://github.com/mebtte/rate" aria-label="rate (GitHub)">
-                <span className="rate-mark"><Icon name="activity" /></span>rate
+    <main className="cheetah" data-state={run.status}>
+      <div className="cheetah-body">
+        <section className="cheetah-main" aria-label={copy.title}>
+          <div className="cheetah-intro">
+            <div className="cheetah-controls">
+              <a className="cheetah-brand" href="https://github.com/mebtte/cheetah" aria-label="cheetah (GitHub)">
+                <span className="cheetah-mark"><Icon name="activity" /></span>cheetah
               </a>
-              <div className="rate-test-action">
-                <button className="rate-action" type="button" onClick={toggle}>{action}</button>
+              <div className="cheetah-test-action">
+                <button className="cheetah-action" type="button" onClick={toggle}>{action}</button>
                 <ClientDetails client={client} copy={copy} language={language} />
-                <p className={run.status === 'error' ? 'rate-status' : 'rate-announcement'} role="status">{status}</p>
+                <p className={run.status === 'error' ? 'cheetah-status' : 'cheetah-announcement'} role="status">{status}</p>
               </div>
             </div>
           </div>

@@ -9,11 +9,11 @@ import { makeDownload, measureTransfer, requireStatus, TestFailure } from '../sr
 
 test('test URLs stay at the document origin and mount prefix', () => {
   assert.equal(testEndpoints('https://example.test/').ping, 'https://example.test/api/v1/ping')
-  assert.deepEqual(testEndpoints('https://example.test/tools/rate/?lang=en#test'), {
-    client: 'https://example.test/tools/rate/api/v1/client',
-    ping: 'https://example.test/tools/rate/api/v1/ping',
-    download: 'https://example.test/tools/rate/api/v1/download?bytes=8388608',
-    upload: 'https://example.test/tools/rate/api/v1/upload',
+  assert.deepEqual(testEndpoints('https://example.test/tools/cheetah/?lang=en#test'), {
+    client: 'https://example.test/tools/cheetah/api/v1/client',
+    ping: 'https://example.test/tools/cheetah/api/v1/ping',
+    download: 'https://example.test/tools/cheetah/api/v1/download?bytes=8388608',
+    upload: 'https://example.test/tools/cheetah/api/v1/upload',
   })
 })
 
@@ -94,7 +94,7 @@ test('download counts streamed chunks with same-origin credentials', async ({ mo
       controller.close()
     },
   })))
-  const url = 'https://example.test/rate/api/v1/download?bytes=8'
+  const url = 'https://example.test/cheetah/api/v1/download?bytes=8'
   const counts: number[] = []
 
   await makeDownload(url)(signal, (bytes) => counts.push(bytes))

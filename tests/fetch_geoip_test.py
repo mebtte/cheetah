@@ -28,7 +28,7 @@ url = next(argument for argument in arguments if argument.startswith("https://")
 base_url = "https://ipinfo.io/data/ipinfo_lite.mmdb"
 assert url in (base_url, base_url + "/checksums")
 
-requests = Path(os.environ["RATE_TEST_REQUESTS"])
+requests = Path(os.environ["CHEETAH_TEST_REQUESTS"])
 history = requests.read_text().splitlines()
 database = b"current database fixture"
 if url.endswith("/checksums"):
@@ -36,7 +36,7 @@ if url.endswith("/checksums"):
     response = json.dumps({"checksums": {"sha256": hashlib.sha256(database).hexdigest()}}).encode()
 else:
     request = "database"
-    scenario = os.environ["RATE_TEST_SCENARIO"]
+    scenario = os.environ["CHEETAH_TEST_SCENARIO"]
     corrupt = scenario == "corrupt" or (scenario == "rotate" and "database" not in history)
     response = b"invalid database fixture" if corrupt else database
 
@@ -52,7 +52,7 @@ else:
 
 class FetchGeoIPTest(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="rate-geoip-test-")
+        temporary = tempfile.TemporaryDirectory(prefix="cheetah-geoip-test-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.destination = self.root / "build inputs" / "ipinfo_lite.mmdb"
@@ -66,8 +66,8 @@ class FetchGeoIPTest(unittest.TestCase):
         env = dict(os.environ)
         env.update(
             PATH=f"{self.root}{os.pathsep}{env['PATH']}",
-            RATE_TEST_REQUESTS=str(self.requests),
-            RATE_TEST_SCENARIO=scenario,
+            CHEETAH_TEST_REQUESTS=str(self.requests),
+            CHEETAH_TEST_SCENARIO=scenario,
         )
         if token is None:
             env.pop("IPINFO_DOWNLOAD_TOKEN", None)
