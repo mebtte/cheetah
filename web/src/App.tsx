@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fetchClient, testEndpoints } from './api.ts'
 import type { ClientInfo } from './api.ts'
-import { Icon } from './Icon.tsx'
+import mascot from './assets/cheetah-mascot.png'
 import { chooseLanguage, messages } from './messages.ts'
 import type { Language, Messages } from './messages.ts'
 import { SpeedChart } from './SpeedChart.tsx'
@@ -56,7 +56,8 @@ export function App() {
           <div className="cheetah-intro">
             <div className="cheetah-controls">
               <a className="cheetah-brand" href="https://github.com/mebtte/cheetah" aria-label="cheetah (GitHub)">
-                <span className="cheetah-mark"><Icon name="activity" /></span>cheetah
+                <img className="cheetah-mascot" src={mascot} alt="" width="576" height="245" />
+                <span>cheetah</span>
               </a>
               <div className="cheetah-test-action">
                 <button className="cheetah-action" type="button" onClick={toggle}>{action}</button>
