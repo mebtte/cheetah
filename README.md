@@ -1,55 +1,63 @@
-# cheetah
+![Cheetah logo](web/public/cheetah-favicon.png)
 
-cheetah is a speed test you can host on your own server. Open the test page on your phone or computer and select **Start test** to measure the connection from that device to your server.
+# Cheetah
 
-## What you can see
+Cheetah is a speed test service for self-hosting.
 
-- Download speed, upload speed, latency, and jitter, plus a live chart of your speed during the test.
-- Your IP address and its approximate location, when available. Location data comes from [IPinfo](https://ipinfo.io/).
+![screenshot](./screenshot.png)
 
-The page adapts to phones and computers, uses Simplified Chinese or English based on your browser language, and follows your system's light or dark mode. You can also protect the page with a password or give it a custom URL path.
+## Deployment
 
-## How to deploy
-
-### Download and run
-
-Download the release for your operating system and CPU. [GitHub Releases](https://github.com/mebtte/cheetah/releases)
-
-On Linux or macOS, run these commands in your download directory using the name of the file you downloaded.
+Download the archive for your operating system and CPU architecture from [GitHub Releases](https://github.com/mebtte/cheetah/releases), extract it and run the command:
 
 ```sh
-chmod +x cheetah-linux-amd64
-./cheetah-linux-amd64
+./cheetah
 ```
 
-On Windows, run the downloaded `.exe` in PowerShell, for example `.\cheetah-windows-amd64.exe`.
+Cheetah listens on `8080` by default, and you can view it on the browser.
 
-Open `http://localhost:8080/` in your browser.
+### Docker Compose
 
-### Run with Docker
+```yaml
+services:
+  cheetah:
+    image: mebtte/cheetah:latest
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+```
+
+### Docker
 
 ```sh
-docker run -p 8080:8080 mebtte/cheetah:latest
+docker run -d --name cheetah --restart unless-stopped -p 8080:8080 mebtte/cheetah:latest
 ```
 
-Open `http://localhost:8080/`, or use your server's address in place of `localhost`.
+## Usage
 
-## Local development
+Run `cheetah -h` to list the available options.
 
-Install Rust and Watchexec. From the repository root, start the backend with automatic rebuilds and restarts when you edit Rust source files or Cargo build inputs.
+```text
+Serve the cheetah network speed test
 
-```sh
-./scripts/dev-backend.sh
+Usage: cheetah [OPTIONS]
+
+Options:
+      --port <PORT>
+          Port to listen on. Use 0 to select a free port [env: CHEETAH_PORT=] [default: 8080]
+      --base-path <BASE_PATH>
+          URL path prefix for the page, assets and API [env: CHEETAH_BASE_PATH=] [default: /]
+      --title <TITLE>
+          Custom browser tab title, displayed as "TITLE - cheetah" [env: CHEETAH_TITLE=]
+      --ipinfo-api-key <IPINFO_API_KEY>
+          Token for online IPinfo Lite lookup [env: CHEETAH_IPINFO_API_KEY]
+      --basic-auth <USER:PASSWORD>
+          HTTP Basic authentication credentials [env: CHEETAH_BASIC_AUTH]
+  -h, --help
+          Print help
+  -V, --version
+          Print version
 ```
-
-In the second terminal, select Node.js and start Vite for frontend hot updates. Run `npm --prefix web ci` to install dependencies before starting Vite for the first time.
-
-```sh
-nvm use
-npm --prefix web run dev
-```
-
-Open `http://localhost:5173/`. Vite forwards API requests to the backend at `127.0.0.1:8080`.
 
 ## License
 
