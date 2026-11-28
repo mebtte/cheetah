@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
@@ -26,7 +27,12 @@ test('production assets include the mascot and usable light and dark theme color
   assert.ok(assets.some((item) => /^assets\/cheetah-mascot-[\w-]+\.png$/.test(item.fileName)))
   const index = assets.find((item) => item.fileName === 'index.html')
   // The favicon must resolve under a configured URL prefix.
-  assert.match(String(index?.source), /<link rel="icon"[^>]+href="\.\/cheetah-favicon\.png">/)
+  assert.match(String(index?.source), /<link rel="icon" type="image\/png" sizes="64x64" href="\.\/cheetah-tab-icon\.png">/)
+  const favicon = await readFile(new URL('../public/cheetah-tab-icon.png', import.meta.url))
+  // The PNG's IHDR chunk stores width and height starting at byte 16.
+  assert.equal(favicon.toString('ascii', 12, 16), 'IHDR')
+  assert.equal(favicon.readUInt32BE(16), 64)
+  assert.equal(favicon.readUInt32BE(20), 64)
 
   const css = assets.filter((item) => item.fileName.endsWith('.css'))
     .map((item) => String(item.source))
