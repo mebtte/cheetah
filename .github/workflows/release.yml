@@ -157,13 +157,17 @@ jobs:
         with:
           pattern: cheetah-binary-*
           merge-multiple: true
-          path: release
+          path: release/bin
+      - name: Test and package release executables
+        run: |
+          python3 tests/package_release_test.py
+          python3 scripts/package-release.py release/bin release/assets
       - name: Publish binaries to GitHub Release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp THIRD_PARTY_NOTICES.md release/
+          cp THIRD_PARTY_NOTICES.md release/assets/
           release_info() {
             gh release view --json isDraft,assets --repo "$GITHUB_REPOSITORY" -- "$GITHUB_REF_NAME"
           }
@@ -175,7 +179,7 @@ jobs:
           # A retry must not mix assets from different builds of the same tag.
           draft=$(jq -r .isDraft <<< "$info")
           uploads=()
-          for path in release/*; do
+          for path in release/assets/*; do
             name=${path##*/}
             existing=$(jq -c --arg name "$name" 'first(.assets[]? | select(.name == $name)) // null' <<< "$info")
             if [[ "$existing" != null ]]; then
