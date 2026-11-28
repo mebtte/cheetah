@@ -40,11 +40,20 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=${{ github.ref_name }}
-      - name: Update Docker Hub overview
-        if: ${{ inputs.tag == 'latest' }}
-        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d5a223409c68ddfa # v5.0.0
+
+  # Initialize the repository metadata action only after the image push succeeds.
+  docker-hub-metadata:
+    needs: docker-hub
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Update Docker Hub description and overview
+        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
         with:
           username: mebtte
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: mebtte/cheetah
+          short-description: Cheetah is a speed test service for self-hosting.
           readme-filepath: ./DOCKERHUB.md
