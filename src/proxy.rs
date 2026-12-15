@@ -4,12 +4,8 @@ use axum::http::HeaderMap;
 
 use crate::config::TrustedProxy;
 
-pub fn is_trusted(ip: IpAddr, trusted: &[TrustedProxy]) -> bool {
-    trusted.iter().any(|proxy| proxy.matches_peer(ip))
-}
-
 pub fn client_ip(peer: IpAddr, headers: &HeaderMap, trusted: &[TrustedProxy]) -> IpAddr {
-    if !is_trusted(peer, trusted) {
+    if !trusted.iter().any(|proxy| proxy.matches_peer(peer)) {
         return peer;
     }
 

@@ -62,12 +62,7 @@ pub fn build(config: &Config) -> Result<Router, Box<dyn Error>> {
         random_block: transfer::random_block()
             .map_err(|error| format!("unable to generate download data: {error}"))?,
         geo: GeoLookup::new(config.ipinfo_api_key.as_deref())?,
-        // In PROXY protocol mode the listener has already established the client address.
-        http_proxies: if config.proxy_protocol {
-            Vec::new()
-        } else {
-            config.trusted_proxy.clone()
-        },
+        http_proxies: config.trusted_proxy.clone(),
         transfers: TransferLimits::new(64, 16),
     });
 
