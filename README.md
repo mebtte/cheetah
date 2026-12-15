@@ -49,6 +49,8 @@ Options:
           URL path prefix for the page, assets and API [env: CHEETAH_BASE_PATH=] [default: /]
       --title <TITLE>
           Custom browser tab title, displayed as "TITLE - cheetah" [env: CHEETAH_TITLE=]
+      --trusted-proxy <TRUSTED_PROXY>
+          Trusted proxy IP, CIDR, IPv4 pattern or * for any peer. Repeat or separate entries with commas [env: CHEETAH_TRUSTED_PROXY=]
       --ipinfo-api-key <IPINFO_API_KEY>
           Token for online IPinfo Lite lookup [env: CHEETAH_IPINFO_API_KEY]
       --basic-auth <USER:PASSWORD>

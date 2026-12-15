@@ -11,6 +11,8 @@ use tower::ServiceExt;
 
 use super::*;
 
+mod forwarding;
+
 async fn send(
     app: &Router,
     method: Method,
@@ -189,34 +191,6 @@ async fn client_serializes_peer_ip_without_guessing_local_geo() {
         serde_json::from_slice::<serde_json::Value>(&json).unwrap(),
         serde_json::json!({"ip": "127.0.0.1"})
     );
-}
-
-#[tokio::test]
-async fn client_uses_peer_ip_with_forwarding_headers() {
-    let app = router(&["cheetah"]);
-    for (address, expected_ip) in [
-        ("127.0.0.1:1234", "127.0.0.1"),
-        ("[::ffff:172.20.3.7]:1234", "172.20.3.7"),
-        ("[fd00:1234::9]:1234", "fd00:1234::9"),
-    ] {
-        let request = Request::builder()
-            .uri("/api/v1/client")
-            .header("X-Forwarded-For", "203.0.113.1, 192.0.2.3")
-            .header("X-Forwarded-For", "10.0.0.2")
-            .header("Forwarded", "for=192.0.2.3")
-            .body(Body::empty())
-            .unwrap();
-        let response = app
-            .clone()
-            .layer(peer(address))
-            .oneshot(request)
-            .await
-            .unwrap();
-        assert_eq!(response.status(), StatusCode::OK);
-        let json = to_bytes(response.into_body(), 1024).await.unwrap();
-        let result = serde_json::from_slice::<serde_json::Value>(&json).unwrap();
-        assert_eq!(result["ip"], expected_ip, "socket peer {address}");
-    }
 }
 
 #[cfg(cheetah_has_geoip_db)]

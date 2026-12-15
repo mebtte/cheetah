@@ -2,6 +2,9 @@ use std::ffi::OsString;
 
 use clap::Parser;
 
+mod trusted_proxy;
+pub use trusted_proxy::TrustedProxy;
+
 #[derive(Parser)]
 #[command(version, about = "Cheetah is a speed test service for self-hosting.")]
 pub struct Config {
@@ -16,6 +19,10 @@ pub struct Config {
     /// Custom browser tab title, displayed as "TITLE - cheetah".
     #[arg(long, env = "CHEETAH_TITLE")]
     pub title: Option<String>,
+
+    /// Trusted proxy IP, CIDR, IPv4 pattern or * for any peer. Repeat or separate entries with commas.
+    #[arg(long, env = "CHEETAH_TRUSTED_PROXY", value_delimiter = ',')]
+    pub trusted_proxy: Vec<TrustedProxy>,
 
     /// Token for online IPinfo Lite lookup.
     #[arg(long, env = "CHEETAH_IPINFO_API_KEY", hide_env_values = true)]

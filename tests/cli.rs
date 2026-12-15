@@ -30,7 +30,6 @@ fn cli_rejects_removed_options() {
     for (flag, value, env_var) in [
         ("--host", "127.0.0.1", "CHEETAH_HOST"),
         ("--log-level", "debug", "CHEETAH_LOG_LEVEL"),
-        ("--trusted-proxy", "127.0.0.1", "CHEETAH_TRUSTED_PROXY"),
     ] {
         assert!(!help.contains(flag), "help lists {flag}");
         assert!(!help.contains(env_var), "help lists {env_var}");

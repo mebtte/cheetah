@@ -4,6 +4,7 @@ mod config;
 mod geo;
 mod limits;
 mod listener;
+mod proxy;
 mod routes;
 mod transfer;
 
