@@ -51,6 +51,8 @@ Options:
           Custom browser tab title, displayed as "TITLE - cheetah" [env: CHEETAH_TITLE=]
       --trusted-proxy <TRUSTED_PROXY>
           Trusted proxy IP, CIDR, IPv4 pattern or * for any peer. Repeat or separate entries with commas [env: CHEETAH_TRUSTED_PROXY=]
+      --proxy-protocol
+          Require PROXY protocol v1 or v2 from a trusted proxy on every connection [env: CHEETAH_PROXY_PROTOCOL=]
       --ipinfo-api-key <IPINFO_API_KEY>
           Token for online IPinfo Lite lookup [env: CHEETAH_IPINFO_API_KEY]
       --basic-auth <USER:PASSWORD>

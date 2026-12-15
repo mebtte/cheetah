@@ -2,9 +2,18 @@ use std::process::{Command, Output};
 
 const SENTINEL: &str = "cheetah-test-private-value";
 
-fn run(arguments: &[&str], basic_auth: Option<&str>) -> Output {
+fn cheetah() -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_cheetah"));
-    command.args(arguments).env_remove("CHEETAH_BASIC_AUTH");
+    command
+        .env_remove("CHEETAH_BASIC_AUTH")
+        .env_remove("CHEETAH_PROXY_PROTOCOL")
+        .env_remove("CHEETAH_TRUSTED_PROXY");
+    command
+}
+
+fn run(arguments: &[&str], basic_auth: Option<&str>) -> Output {
+    let mut command = cheetah();
+    command.args(arguments);
     if let Some(value) = basic_auth {
         command.env("CHEETAH_BASIC_AUTH", value);
     }
@@ -42,6 +51,47 @@ fn cli_rejects_removed_options() {
             error.contains(&format!("unexpected argument '{flag}' found")),
             "{error}"
         );
+    }
+}
+
+#[test]
+fn cli_lists_proxy_options() {
+    let output = run(&["--help"], None);
+    assert!(output.status.success());
+    let help = String::from_utf8(output.stdout).unwrap();
+    for item in [
+        "--trusted-proxy",
+        "CHEETAH_TRUSTED_PROXY",
+        "--proxy-protocol",
+        "CHEETAH_PROXY_PROTOCOL",
+    ] {
+        assert!(help.contains(item), "help is missing {item}");
+    }
+}
+
+#[test]
+fn proxy_environment_requires_trusted_addresses_only_when_enabled() {
+    // A malformed credential stops the server after Clap accepts valid proxy settings.
+    let parsed = "Basic auth requires USER:PASSWORD";
+    for (enabled, proxies, expected) in [
+        ("false", None, parsed),
+        ("true", None, "--trusted-proxy"),
+        ("true", Some("127.0.0.1,2001:db8::/64"), parsed),
+        ("true", Some("*"), parsed),
+        ("false", Some("127.0.0.*,*,2001:db8::/64"), parsed),
+        ("true", Some("127.0.0.1,::/0"), "nonzero prefix length"),
+    ] {
+        let mut command = cheetah();
+        command
+            .env("CHEETAH_PROXY_PROTOCOL", enabled)
+            .env("CHEETAH_BASIC_AUTH", SENTINEL);
+        if let Some(proxies) = proxies {
+            command.env("CHEETAH_TRUSTED_PROXY", proxies);
+        }
+        let output = command.output().unwrap();
+        assert!(!output.status.success());
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(error.contains(expected), "{error}");
     }
 }
 

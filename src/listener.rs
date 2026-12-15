@@ -12,45 +12,88 @@ use axum::{
     extract::connect_info::Connected,
     serve::{IncomingStream, Listener},
 };
+use futures_util::{StreamExt, future::BoxFuture, stream::FuturesUnordered};
 use tokio::{
-    io::{AsyncRead, AsyncWrite, ReadBuf},
+    io::{AsyncRead, AsyncWrite, BufReader, ReadBuf},
     net::{TcpListener, TcpStream},
     sync::{OwnedSemaphorePermit, Semaphore},
-    time::{Instant, Sleep, sleep},
+    time::{Instant, Sleep, sleep, timeout},
 };
 
+use crate::{
+    config::{Config, TrustedProxy},
+    proxy::is_trusted,
+};
+
+mod protocol;
+#[cfg(test)]
+mod tests;
+
 const CONNECTION_LIMIT: usize = 256;
+const PROXY_HEADER_TIMEOUT: Duration = Duration::from_secs(5);
 const READ_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const WRITE_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const CONNECTION_LIFETIME: Duration = Duration::from_secs(300);
 
+type Accepted = (BufReader<Connection<TcpStream>>, SocketAddr);
+
 pub struct BoundedListener {
     listener: TcpListener,
     permits: Arc<Semaphore>,
+    proxy_senders: Option<Vec<TrustedProxy>>,
+    pending: FuturesUnordered<BoxFuture<'static, io::Result<Accepted>>>,
 }
 
 impl BoundedListener {
-    pub fn new(listener: TcpListener) -> Self {
+    pub fn new(listener: TcpListener, config: &Config) -> Self {
         Self {
             listener,
             permits: Arc::new(Semaphore::new(CONNECTION_LIMIT)),
+            proxy_senders: config.proxy_protocol.then(|| config.trusted_proxy.clone()),
+            pending: FuturesUnordered::new(),
         }
     }
 }
 
+async fn accept_socket(listener: &mut TcpListener, permits: &Arc<Semaphore>) -> Accepted {
+    let permit = permits
+        .clone()
+        .acquire_owned()
+        .await
+        .expect("connection limiter remains open");
+    let (socket, address) = Listener::accept(listener).await;
+    // Keep any HTTP bytes received together with the PROXY header for Hyper.
+    let stream = BufReader::with_capacity(128, Connection::new(socket, permit));
+    (stream, address)
+}
+
 impl Listener for BoundedListener {
-    type Io = Connection<TcpStream>;
+    type Io = BufReader<Connection<TcpStream>>;
     type Addr = SocketAddr;
 
-    async fn accept(&mut self) -> (Self::Io, Self::Addr) {
-        let permit = self
-            .permits
-            .clone()
-            .acquire_owned()
-            .await
-            .expect("connection limiter remains open");
-        let (socket, address) = Listener::accept(&mut self.listener).await;
-        (Connection::new(socket, permit), address)
+    async fn accept(&mut self) -> Accepted {
+        let Some(trusted) = &self.proxy_senders else {
+            return accept_socket(&mut self.listener, &self.permits).await;
+        };
+
+        // Pending headers share the connection limit and progress independently.
+        loop {
+            tokio::select! {
+                Some(result) = self.pending.next() => {
+                    if let Ok(connection) = result {
+                        return connection;
+                    }
+                }
+                (mut stream, peer) = accept_socket(&mut self.listener, &self.permits) => {
+                    if is_trusted(peer.ip(), trusted) {
+                        self.pending.push(Box::pin(async move {
+                            let client = timeout(PROXY_HEADER_TIMEOUT, protocol::read(&mut stream, peer)).await??;
+                            Ok((stream, client))
+                        }));
+                    }
+                }
+            }
+        }
     }
 
     fn local_addr(&self) -> io::Result<Self::Addr> {
@@ -62,7 +105,7 @@ impl Listener for BoundedListener {
 pub struct PeerAddress(pub SocketAddr);
 
 impl PeerAddress {
-    /// Canonical IP of the TCP peer, used for geolocation and transfer limits.
+    /// Canonical address from the TCP socket or a trusted PROXY header.
     pub fn ip(self) -> IpAddr {
         self.0.ip().to_canonical()
     }
@@ -195,7 +238,7 @@ impl IdleDeadline {
 }
 
 #[cfg(test)]
-mod tests {
+mod timeout_tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     use super::*;

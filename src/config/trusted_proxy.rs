@@ -117,6 +117,7 @@ mod tests {
             ]
             .map(|cidr| TrustedProxy::Network(cidr.parse().unwrap()))
         );
+        assert!(!config.proxy_protocol);
     }
 
     #[test]
@@ -160,5 +161,18 @@ mod tests {
                 "accepted {invalid}"
             );
         }
+    }
+
+    #[test]
+    fn proxy_protocol_requires_a_trusted_proxy() {
+        assert!(Config::try_parse_from(["cheetah", "--proxy-protocol"]).is_err());
+        let config = Config::try_parse_from([
+            "cheetah",
+            "--proxy-protocol",
+            "--trusted-proxy",
+            "127.0.0.1",
+        ])
+        .unwrap();
+        assert!(config.proxy_protocol);
     }
 }

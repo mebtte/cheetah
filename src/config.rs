@@ -21,8 +21,17 @@ pub struct Config {
     pub title: Option<String>,
 
     /// Trusted proxy IP, CIDR, IPv4 pattern or * for any peer. Repeat or separate entries with commas.
-    #[arg(long, env = "CHEETAH_TRUSTED_PROXY", value_delimiter = ',')]
+    #[arg(
+        long,
+        env = "CHEETAH_TRUSTED_PROXY",
+        value_delimiter = ',',
+        required_if_eq("proxy_protocol", "true")
+    )]
     pub trusted_proxy: Vec<TrustedProxy>,
+
+    /// Require PROXY protocol v1 or v2 from a trusted proxy on every connection.
+    #[arg(long, env = "CHEETAH_PROXY_PROTOCOL")]
+    pub proxy_protocol: bool,
 
     /// Token for online IPinfo Lite lookup.
     #[arg(long, env = "CHEETAH_IPINFO_API_KEY", hide_env_values = true)]
