@@ -1,10 +1,10 @@
-use std::{error::Error, sync::Arc};
+use std::{error::Error, net::IpAddr, sync::Arc};
 
 use axum::{
     Json, Router,
     body::{Body, Bytes},
-    extract::{ConnectInfo, Query, Request, State},
-    http::{HeaderMap, HeaderValue, StatusCode, Uri, header},
+    extract::{ConnectInfo, FromRequestParts, Query, Request, State},
+    http::{HeaderMap, HeaderValue, StatusCode, Uri, header, request::Parts},
     middleware::{self, Next},
     response::{IntoResponse, Redirect, Response},
     routing::{get, post},
@@ -14,17 +14,38 @@ use serde::Deserialize;
 use crate::{
     assets,
     auth::{self, BasicAuth},
-    config::Config,
+    config::{Config, TrustedProxy},
     geo::{ClientInfo, GeoLookup},
     limits::TransferLimits,
     listener::PeerAddress,
-    transfer,
+    proxy, transfer,
 };
 
 struct AppState {
     random_block: Bytes,
     geo: GeoLookup,
+    http_proxies: Vec<TrustedProxy>,
     transfers: TransferLimits,
+}
+
+struct ClientIp(IpAddr);
+
+// Resolve the address once per request for both geolocation and transfer limits.
+impl FromRequestParts<Arc<AppState>> for ClientIp {
+    type Rejection = <ConnectInfo<PeerAddress> as FromRequestParts<Arc<AppState>>>::Rejection;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &Arc<AppState>,
+    ) -> Result<Self, Self::Rejection> {
+        let ConnectInfo(peer) =
+            ConnectInfo::<PeerAddress>::from_request_parts(parts, state).await?;
+        Ok(Self(proxy::client_ip(
+            peer.ip(),
+            &parts.headers,
+            &state.http_proxies,
+        )))
+    }
 }
 
 #[derive(Deserialize)]
@@ -41,6 +62,12 @@ pub fn build(config: &Config) -> Result<Router, Box<dyn Error>> {
         random_block: transfer::random_block()
             .map_err(|error| format!("unable to generate download data: {error}"))?,
         geo: GeoLookup::new(config.ipinfo_api_key.as_deref())?,
+        // In PROXY protocol mode the listener has already established the client address.
+        http_proxies: if config.proxy_protocol {
+            Vec::new()
+        } else {
+            config.trusted_proxy.clone()
+        },
         transfers: TransferLimits::new(64, 16),
     });
 
@@ -91,31 +118,28 @@ pub fn build(config: &Config) -> Result<Router, Box<dyn Error>> {
 
 async fn download(
     State(state): State<Arc<AppState>>,
-    ConnectInfo(peer): ConnectInfo<PeerAddress>,
+    ClientIp(ip): ClientIp,
     Query(query): Query<DownloadQuery>,
 ) -> Response {
     transfer::download(
         state.random_block.clone(),
         query.bytes.unwrap_or(transfer::DEFAULT_DOWNLOAD_BYTES),
         &state.transfers,
-        peer.ip(),
+        ip,
     )
 }
 
 async fn upload(
     State(state): State<Arc<AppState>>,
-    ConnectInfo(peer): ConnectInfo<PeerAddress>,
+    ClientIp(ip): ClientIp,
     headers: HeaderMap,
     body: Body,
 ) -> StatusCode {
-    transfer::upload(headers, body, &state.transfers, peer.ip()).await
+    transfer::upload(headers, body, &state.transfers, ip).await
 }
 
-async fn client(
-    State(state): State<Arc<AppState>>,
-    ConnectInfo(peer): ConnectInfo<PeerAddress>,
-) -> Json<ClientInfo> {
-    Json(state.geo.lookup(peer.ip()).await)
+async fn client(State(state): State<Arc<AppState>>, ClientIp(ip): ClientIp) -> Json<ClientInfo> {
+    Json(state.geo.lookup(ip).await)
 }
 
 async fn no_cache(request: Request, next: Next) -> Response {
