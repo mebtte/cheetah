@@ -42,7 +42,7 @@ async fn serve(config: Config) -> Result<(), Box<dyn Error>> {
     let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, config.port)).await?;
     tracing::info!(address = %listener.local_addr()?, base_path = %config.base_path, "Listening");
     axum::serve(
-        BoundedListener::new(listener, &config),
+        BoundedListener::new(listener),
         app.into_make_service_with_connect_info::<PeerAddress>(),
     )
     .with_graceful_shutdown(shutdown())

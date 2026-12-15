@@ -5,14 +5,11 @@ async fn client_follows_forwarded_chains_only_from_trusted_http_proxies() {
     let trusted = "127.0.0.1,10.0.0.0/24,fd00:1234::/64";
     let default = router(&["cheetah"]);
     let http = router(&["cheetah", "--trusted-proxy", trusted]);
-    let protocol = router(&["cheetah", "--trusted-proxy", trusted, "--proxy-protocol"]);
     for (app, address, expected_ip) in [
         (&default, "127.0.0.1:1234", "127.0.0.1"),
         (&http, "[::ffff:172.20.3.7]:1234", "172.20.3.7"),
         (&http, "[::ffff:127.0.0.1]:1234", "192.0.2.3"),
         (&http, "[fd00:1234::9]:1234", "192.0.2.3"),
-        // A PROXY protocol address is final even when it falls in a trusted range.
-        (&protocol, "[fd00:1234::9]:1234", "fd00:1234::9"),
     ] {
         let request = Request::builder()
             .uri("/api/v1/client")
